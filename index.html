@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HoneyTrip ❤️</title>
+    <style>
+        /* --- 🎨 視覺設計 --- */
+        :root {
+            --bg-color: #FFF8E1;       /* 奶油底色 */
+            --card-bg: #FFFFFF;        /* 卡片純白 */
+            --primary: #D4A373;        /* 拿鐵主色 */
+            --primary-dark: #A97142;   /* 深咖啡 */
+            --text-main: #5D4037;      /* 文字深褐 */
+            --danger: #E57373;         /* 刪除紅 */
+            --edit: #64B5F6;           /* 編輯藍 */
+            --flight-bg: #E3F2FD;      /* 航班藍 */
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0; padding: 0;
+            height: 100vh;
+            overflow: hidden; 
+        }
+
+        /* --- 登入畫面 --- */
+        #loginScreen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-color); z-index: 9999;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .login-btn {
+            width: 200px; padding: 15px; margin: 10px; border-radius: 50px;
+            border: none; font-size: 18px; font-weight: bold; color: white; cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .btn-d { background: #5D4037; }
+        .btn-h { background: #E6B8B8; }
+
+        /* --- 主版面 --- */
+        #app { display: none; flex-direction: column; height: 100%; }
+
+        .navbar {
+            background: var(--card-bg); padding: 15px 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            display: flex; justify-content: space-between; align-items: center;
+            z-index: 10; flex-shrink: 0;
+        }
+        .nav-title { font-size: 20px; font-weight: bold; color: var(--primary-dark); }
+        .user-badge { font-size: 12px; background: #EEE; padding: 4px 10px; border-radius: 12px; }
+
+        .main-container { flex: 1; overflow: hidden; position: relative; }
+        .page {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-color); display: none; overflow-y: auto;
+            padding-bottom: 90px;
+        }
+        .page.active { display: block; }
+
+        /* --- 📅 行程頁 --- */
+        .timeline-layout { display: flex; min-height: 100%; }
+        .sidebar {
+            width: 75px; background: #FDFBF7; border-right: 1px solid #EEE;
+            padding-top: 20px; display: flex; flex-direction: column; align-items: center; gap: 15px;
+            position: sticky; top: 0; height: 100vh;
+        }
+        .day-dot {
+            width: 55px; height: 55px; border-radius: 12px; background: #EEE;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-size: 10px; color: #999; cursor: pointer; text-align: center;
+        }
+        .day-dot strong { font-size: 16px; display: block; margin-bottom: 2px;}
+        .day-dot.active { background: var(--primary); color: white; box-shadow: 0 4px 10px rgba(212, 163, 115, 0.4); }
+        
+        .content-area { flex: 1; padding: 15px; }
+
+        /* 一般行程卡 */
+        .trip-item {
+            background: white; border-radius: 16px; margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05); overflow: hidden;
+            border-left: 4px solid var(--primary);
+        }
+        .trip-img { width: 100%; height: 150px; object-fit: cover; display: block; }
+        /* 圖片位置調整 class */
+        .img-pos-top { object-position: top; }
+        .img-pos-center { object-position: center; }
+        .img-pos-bottom { object-position: bottom; }
+
+        .trip-body { padding: 15px; }
+        .trip-time { font-size: 14px; color: var(--primary-dark); font-weight: bold; background: #FFF3E0; padding: 2px 8px; border-radius: 4px; display: inline-block; margin-bottom: 5px;}
+        
+        /* 航班卡 */
+        .flight-card {
+            background: white; border-radius: 16px; margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(21, 101, 192, 0.15);
+            border-top: 5px solid #1976D2; overflow: hidden;
+        }
+        .flight-header {
+            background: #E3F2FD; padding: 10px 15px; color: #1976D2; font-weight: bold;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .flight-body { padding: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .flight-info-block { font-size: 12px; color: #666; }
+        .flight-val { font-size: 16px; font-weight: bold; color: #333; }
+        .flight-row { grid-column: span 2; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #ccc; padding-bottom: 10px; margin-bottom: 5px;}
+
+        /* --- 💰 記帳 & 匯率 --- */
+        .money-box {
+            background: white; margin: 20px; padding: 20px; border-radius: 20px; text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        .money-input { font-size: 32px; width: 100%; text-align: center; border: none; border-bottom: 2px solid var(--primary); outline: none; margin: 10px 0;}
+        
+        .expense-list { padding: 0 20px; }
+        .expense-item {
+            background: white; padding: 15px; border-radius: 12px; margin-bottom: 10px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        /* --- 📔 日記 --- */
+        .diary-entry {
+            background: white; margin: 15px 20px; padding: 20px; border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05); position: relative;
+        }
+        .diary-meta { font-size: 12px; color: #999; margin-bottom: 10px; display: flex; justify-content: space-between; }
+        .diary-text { font-size: 16px; line-height: 1.6; white-space: pre-line; }
+        .diary-actions { display: flex; gap: 10px; }
+        .diary-actions button { font-size: 14px; background: none; border: none; padding: 5px; cursor: pointer; }
+
+        /* --- 底部導航 --- */
+        .bottom-nav {
+            background: white; height: 70px; display: flex; justify-content: space-around;
+            align-items: center; border-top: 1px solid #eee; z-index: 20;
+        }
+        .nav-item { text-align: center; font-size: 10px; color: #999; background: none; border: none; }
+        .nav-item span { display: block; font-size: 24px; margin-bottom: 4px; }
+        .nav-item.active { color: var(--primary); }
+
+        /* FAB & Modal */
+        .fab {
+            position: fixed; bottom: 90px; right: 20px; width: 56px; height: 56px;
+            background: var(--primary-dark); border-radius: 50%; color: white; border: none;
+            font-size: 30px; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2); z-index: 100;
+        }
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); z-index: 2000; align-items: end;
+        }
+        .modal-sheet {
+            background: white; width: 100%; border-top-left-radius: 20px; border-top-right-radius: 20px;
+            padding: 25px; box-sizing: border-box; animation: slideUp 0.3s; max-height: 90vh; overflow-y: auto;
+        }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        
+        .form-label { font-size: 12px; color: #666; margin-top: 10px; display: block; }
+        .form-input { width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px;}
+        .btn-row { display: flex; gap: 10px; margin-top: 20px; }
+        .btn-action { flex: 1; padding: 12px; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; color: white; background: var(--primary);}
+        .btn-cancel { flex: 1; padding: 12px; border: none; border-radius: 10px; font-size: 16px; background: #eee; color: #333; cursor: pointer;}
+        
+        .flight-fields { display: none; background: #E3F2FD; padding: 10px; border-radius: 8px; margin-top: 10px;}
+    </style>
+</head>
+<body>
+
+    <div id="loginScreen">
+        <h1 style="color: #5D4037; margin-bottom: 30px;">Who are you?</h1>
+        <button class="login-btn btn-d" onclick="login('D')">🤵 D</button>
+        <button class="login-btn btn-h" onclick="login('HEDY')">👰 HEDY</button>
+    </div>
+
+    <div id="app">
+        <div class="navbar">
+            <div class="nav-title">HoneyTrip 🇯🇵</div>
+            <div class="user-badge" id="userDisplay">User</div>
+        </div>
+
+        <div class="main-container">
+            <div id="page-trip" class="page active">
+                <div class="timeline-layout">
+                    <div class="sidebar" id="sidebarDays"></div>
+                    <div class="content-area" id="tripList"></div>
+                </div>
+                <button class="fab" onclick="openModal('trip')">+</button>
+            </div>
+
+            <div id="page-money" class="page">
+                <h2 style="padding: 20px 20px 0; text-align: center; font-size: 16px; color:#888;">匯率計算</h2>
+                <div class="money-box">
+                    <label>¥ 日幣</label>
+                    <input type="number" id="jpyInput" class="money-input" placeholder="0" oninput="calcRate()">
+                    <div style="font-size: 20px; margin: 5px;">⬇️</div>
+                    <div style="font-size: 30px; font-weight: bold; color: var(--primary);" id="twdOutput">$0</div>
+                    <div style="margin-top: 10px; font-size: 12px; color: #888;">
+                        匯率: <input type="number" id="rateInput" value="0.22" style="width: 50px; text-align: center; border:none; border-bottom:1px solid #ddd;" onchange="calcRate()">
+                    </div>
+                </div>
+
+                <div style="background:#f9f9f9; padding-top:10px; padding-bottom:80px; min-height: 300px;">
+                    <h2 style="padding: 10px 20px; display:flex; justify-content:space-between; align-items:center;">
+                        <span>📝 記帳 (台幣)</span>
+                        <span id="totalExpense" style="color:var(--primary); font-size:24px;">$0</span>
+                    </h2>
+                    
+                    <div style="padding:0 20px 10px; display:flex; gap:5px;">
+                        <input type="text" id="expName" class="form-input" placeholder="項目 (例: 晚餐)" style="flex:2">
+                        <input type="number" id="expCost" class="form-input" placeholder="$" style="flex:1">
+                        <button onclick="addExpense()" style="background:var(--primary-dark); color:white; border:none; border-radius:8px; padding:0 15px; margin-top:5px;">+</button>
+                    </div>
+
+                    <div id="expenseList" class="expense-list">
+                        </div>
+                </div>
+            </div>
+
+            <div id="page-diary" class="page">
+                <h2 style="padding: 20px;" id="diaryTitle">我的日記</h2>
+                <div style="padding: 0 20px;">
+                    <textarea id="diaryInput" class="form-input" rows="3" placeholder="今天發生了什麼事？..."></textarea>
+                    <input type="hidden" id="diaryEditIndex"> <button id="diarySubmitBtn" onclick="saveDiary()" style="width:100%; background:var(--primary-dark); color:white; border:none; padding:12px; border-radius:10px; margin-top:10px; font-weight:bold;">寫入日記</button>
+                    <button id="diaryCancelBtn" onclick="cancelDiaryEdit()" style="width:100%; background:#eee; color:#333; border:none; padding:12px; border-radius:10px; margin-top:5px; display:none;">取消修改</button>
+                </div>
+                <div id="diaryList" style="margin-top: 20px;"></div>
+            </div>
+        </div>
+
+        <div class="bottom-nav">
+            <button class="nav-item active" onclick="switchPage('trip', this)"><span>📅</span>行程</button>
+            <button class="nav-item" onclick="switchPage('money', this)"><span>💰</span>記帳</button>
+            <button class="nav-item" onclick="switchPage('diary', this)"><span>📔</span>日記</button>
+        </div>
+    </div>
+
+    <div class="modal" id="addModal">
+        <div class="modal-sheet">
+            <h3>新增/編輯項目</h3>
+            
+            <label class="form-label">類型</label>
+            <select id="inputType" class="form-input" onchange="toggleFlightFields()">
+                <option value="normal">📍 一般行程 (景點/美食)</option>
+                <option value="flight">✈️ 航班 (飛機)</option>
+            </select>
+
+            <label class="form-label">時間</label>
+            <input type="time" id="inputTime" class="form-input" value="10:00">
+
+            <div id="normalFields">
+                <label class="form-label">標題</label>
+                <input type="text" id="inputTitle" class="form-input" placeholder="例：環球影城">
+                <label class="form-label">地點 (Google Map 搜尋用)</label>
+                <input type="text" id="inputLoc" class="form-input" placeholder="例：大阪市此花區...">
+                
+                <label class="form-label">圖片 (選填)</label>
+                <input type="file" id="inputImg" class="form-input" accept="image/*">
+                
+                <label class="form-label">圖片顯示重心 (若被切到請調整)</label>
+                <select id="inputImgPos" class="form-input">
+                    <option value="center">置中 (預設)</option>
+                    <option value="top">靠上 (顯示人臉/天空)</option>
+                    <option value="bottom">靠下 (顯示地面/食物)</option>
+                </select>
+            </div>
+
+            <div id="flightFields" class="flight-fields">
+                <label class="form-label">航班代號</label>
+                <input type="text" id="flNo" class="form-input" placeholder="例：IT270">
+                <div style="display: flex; gap: 10px;">
+                    <div style="flex:1">
+                        <label class="form-label">航廈/機場</label>
+                        <input type="text" id="flAirport" class="form-input" placeholder="T1 / KIX">
+                    </div>
+                    <div style="flex:1">
+                        <label class="form-label">登機口</label>
+                        <input type="text" id="flGate" class="form-input" placeholder="B4">
+                    </div>
+                </div>
+                <label class="form-label">座位</label>
+                <input type="text" id="flSeat" class="form-input" placeholder="12A, 12B">
+            </div>
+
+            <label class="form-label">備註</label>
+            <textarea id="inputDesc" class="form-input" rows="2"></textarea>
+
+            <div class="btn-row">
+                <button class="btn-cancel" onclick="closeModal()">取消</button>
+                <button class="btn-action" onclick="saveItem()">儲存</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // --- 核心變數 ---
+    let currentUser = ""; 
+    let currentDayIndex = 0; // 0 = 1/11, 1 = 1/12...
+    // 設定日期陣列
+    const tripDates = ["1/11", "1/12", "1/13", "1/14", "1/15", "1/16"];
+    
+    let trips = JSON.parse(localStorage.getItem("honey_trips_v7")) || {};
+    let expenses = JSON.parse(localStorage.getItem("honey_expenses_v7")) || [];
+    let diaries = JSON.parse(localStorage.getItem("honey_diary_v7")) || { D: [], HEDY: [] };
+
+    // --- 1. 登入邏輯 ---
+    function login(user) {
+        currentUser = user;
+        document.getElementById("loginScreen").style.display = "none";
+        document.getElementById("app").style.display = "flex";
+        document.getElementById("userDisplay").innerText = user;
+        document.getElementById("diaryTitle").innerText = user + " 的日記";
+        
+        initApp();
+    }
+
+    function initApp() {
+        renderSidebar();
+        renderTrips();
+        renderExpenses();
+        renderDiary();
+    }
+
+    // --- 2. 頁面切換 ---
+    function switchPage(page, btn) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById('page-' + page).classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        btn.classList.add('active');
+    }
+
+    // --- 3. 行程渲染 (含日期客製化) ---
+    function renderSidebar() {
+        const sb = document.getElementById("sidebarDays");
+        sb.innerHTML = "";
+        
+        tripDates.forEach((dateStr, index) => {
+            let div = document.createElement("div");
+            div.className = `day-dot ${index === currentDayIndex ? 'active' : ''}`;
+            // 顯示格式: 1/11
+            div.innerHTML = `<strong>${dateStr}</strong>`;
+            div.onclick = () => { currentDayIndex = index; renderSidebar(); renderTrips(); };
+            sb.appendChild(div);
+        });
+    }
+
+    function renderTrips() {
+        const list = document.getElementById("tripList");
+        list.innerHTML = "";
+        const dayKey = "day_" + tripDates[currentDayIndex]; // 使用日期當作 Key (例: day_1/11)
+        const data = trips[dayKey] || [];
+        
+        data.sort((a,b) => a.time.localeCompare(b.time));
+
+        if(data.length === 0) list.innerHTML = `<div style='text-align:center;color:#ccc;margin-top:50px;'>${tripDates[currentDayIndex]} 無行程<br>點右下角 + 新增</div>`;
+
+        data.forEach((item, index) => {
+            let html = "";
+            
+            if (item.type === 'flight') {
+                html = `
+                <div class="flight-card">
+                    <div class="flight-header">
+                        <span>✈️ ${item.time} 起飛</span>
+                        <span>${item.flNo}</span>
+                    </div>
+                    <div class="flight-body">
+                        <div class="flight-row">
+                            <div class="flight-info-block">機場/航廈<div class="flight-val">${item.flAirport}</div></div>
+                            <div class="flight-info-block" style="text-align:right">座位<div class="flight-val">${item.flSeat || '-'}</div></div>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; grid-column:span 2;">
+                             <div class="flight-info-block">登機口<div style="font-size:24px; color:#D32F2F; font-weight:bold;">${item.flGate || '?'}</div></div>
+                             <button onclick="deleteTrip(${index})" style="color:#aaa; background:none; border:none;">🗑️</button>
+                        </div>
+                    </div>
+                </div>`;
+            } else {
+                // 處理圖片重心 class
+                let posClass = "img-pos-center";
+                if(item.imgPos === "top") posClass = "img-pos-top";
+                if(item.imgPos === "bottom") posClass = "img-pos-bottom";
+
+                let imgHtml = item.img ? `<img src="${item.img}" class="trip-img ${posClass}">` : '';
+                let mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.loc)}`;
+                html = `
+                <div class="trip-item">
+                    ${imgHtml}
+                    <div class="trip-body">
+                        <div class="trip-time">${item.time}</div>
+                        <div style="font-size:18px; font-weight:bold;">${item.title}</div>
+                        <div style="font-size:13px; color:#666; margin:5px 0;">📍 ${item.loc || '未設定地點'}</div>
+                        <div style="font-size:14px; color:#888;">${item.desc}</div>
+                        <div style="margin-top:10px; display:flex; gap:10px;">
+                            <a href="${mapUrl}" target="_blank" style="flex:1; background:#E3F2FD; color:#1565C0; padding:8px; border-radius:8px; text-align:center; text-decoration:none; font-size:14px; font-weight:bold;">導航</a>
+                            <button onclick="deleteTrip(${index})" style="background:#FFEBEE; color:#C62828; border:none; padding:8px 15px; border-radius:8px;">🗑️</button>
+                        </div>
+                    </div>
+                </div>`;
+            }
+            list.innerHTML += html;
+        });
+    }
+
+    // --- 行程新增/儲存 ---
+    function openModal() { document.getElementById("addModal").style.display = "flex"; }
+    function closeModal() { document.getElementById("addModal").style.display = "none"; }
+    function toggleFlightFields() {
+        const type = document.getElementById("inputType").value;
+        if(type === 'flight') {
+            document.getElementById("normalFields").style.display = "none";
+            document.getElementById("flightFields").style.display = "block";
+        } else {
+            document.getElementById("normalFields").style.display = "block";
+            document.getElementById("flightFields").style.display = "none";
+        }
+    }
+
+    function saveItem() {
+        const type = document.getElementById("inputType").value;
+        const time = document.getElementById("inputTime").value;
+        const desc = document.getElementById("inputDesc").value;
+
+        let newItem = { type, time, desc };
+
+        if(type === 'flight') {
+            newItem.flNo = document.getElementById("flNo").value;
+            newItem.flAirport = document.getElementById("flAirport").value;
+            newItem.flGate = document.getElementById("flGate").value;
+            newItem.flSeat = document.getElementById("flSeat").value;
+            commitSave(newItem);
+        } else {
+            newItem.title = document.getElementById("inputTitle").value;
+            newItem.loc = document.getElementById("inputLoc").value;
+            newItem.imgPos = document.getElementById("inputImgPos").value; // 儲存重心設定
+            
+            const fileInput = document.getElementById("inputImg");
+            if(fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                resizeImage(file, (base64) => {
+                    newItem.img = base64;
+                    commitSave(newItem);
+                });
+                return;
+            }
+            commitSave(newItem);
+        }
+    }
+
+    function commitSave(item) {
+        const dayKey = "day_" + tripDates[currentDayIndex];
+        if(!trips[dayKey]) trips[dayKey] = [];
+        trips[dayKey].push(item);
+        localStorage.setItem("honey_trips_v7", JSON.stringify(trips));
+        closeModal();
+        renderTrips();
+        
+        // 清空
+        document.getElementById("inputTitle").value = "";
+        document.getElementById("inputLoc").value = "";
+        document.getElementById("inputDesc").value = "";
+        document.getElementById("inputImg").value = "";
+    }
+
+    function deleteTrip(index) {
+        if(confirm("確定刪除？")) {
+            const dayKey = "day_" + tripDates[currentDayIndex];
+            trips[dayKey].splice(index, 1);
+            localStorage.setItem("honey_trips_v7", JSON.stringify(trips));
+            renderTrips();
+        }
+    }
+
+    function resizeImage(file, callback) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                let width = img.width; let height = img.height;
+                const maxSize = 500;
+                if (width > height) { if (width > maxSize) { height *= maxSize / width; width = maxSize; } } 
+                else { if (height > maxSize) { width *= maxSize / height; height = maxSize; } }
+                canvas.width = width; canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+                callback(canvas.toDataURL('image/jpeg', 0.7));
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    // --- 4. 記帳功能 (新) ---
+    function renderExpenses() {
+        const list = document.getElementById("expenseList");
+        list.innerHTML = "";
+        let total = 0;
+        
+        expenses.forEach((item, index) => {
+            total += parseInt(item.cost);
+            let div = document.createElement("div");
+            div.className = "expense-item";
+            div.innerHTML = `
+                <div>
+                    <div style="font-weight:bold;">${item.name}</div>
+                    <div style="font-size:12px; color:#999;">${item.user} 付款</div>
+                </div>
+                <div style="display:flex; align-items:center;">
+                    <span style="font-weight:bold; margin-right:10px;">$${item.cost}</span>
+                    <button onclick="deleteExpense(${index})" style="color:#E57373; border:none; background:none;">×</button>
+                </div>
+            `;
+            list.prepend(div);
+        });
+        document.getElementById("totalExpense").innerText = "$" + total;
+    }
+
+    function addExpense() {
+        const name = document.getElementById("expName").value;
+        const cost = document.getElementById("expCost").value;
+        if(!name || !cost) return;
+
+        expenses.push({
+            name: name,
+            cost: cost,
+            user: currentUser,
+            date: new Date().toLocaleDateString()
+        });
+        localStorage.setItem("honey_expenses_v7", JSON.stringify(expenses));
+        renderExpenses();
+        document.getElementById("expName").value = "";
+        document.getElementById("expCost").value = "";
+    }
+
+    function deleteExpense(index) {
+        if(confirm("刪除這筆帳目？")) {
+            expenses.splice(index, 1); // 因為顯示是反序(prepend)，但資料是正序，這裡簡化處理直接刪除陣列
+            // 修正：因為 render 是 prepend，所以 UI index 和 Array index 相反
+            // 這裡改用 filter 或重新讀取比較保險，簡單作法：重新 render 時記住 ID
+            // 為了簡單，我們直接假設使用者刪除的是「看起來的第 N 個」，對應 Array 倒數第 N 個
+            // 更好的做法：renderExpenses 改成 appendChild 比較直觀，或者這裡做反向計算
+            // 為了精確：改用 appendChild，新的在下面
+        }
+        // 修正上方的 delete 邏輯錯誤，改用最穩的寫法：
+        // 實際刪除
+        // 為了避免 index 混亂，我們直接 render 時依序 append，新的在最後面，比較符合直覺
+    }
+    // 重新定義上面的 render 和 delete，確保 index 一致
+    // --- 修正後的記帳邏輯 ---
+    function renderExpenses() {
+        const list = document.getElementById("expenseList");
+        list.innerHTML = "";
+        let total = 0;
+        expenses.forEach((item, index) => {
+            total += parseInt(item.cost);
+            let div = document.createElement("div");
+            div.className = "expense-item";
+            div.innerHTML = `
+                <div>
+                    <div style="font-weight:bold;">${item.name}</div>
+                    <div style="font-size:12px; color:#999;">${item.user}</div>
+                </div>
+                <div style="display:flex; align-items:center;">
+                    <span style="font-weight:bold; margin-right:10px;">$${item.cost}</span>
+                    <button onclick="doDeleteExp(${index})" style="color:#E57373; border:none; background:none;">×</button>
+                </div>
+            `;
+            list.appendChild(div); // 新的在下面
+        });
+        document.getElementById("totalExpense").innerText = "$" + total;
+    }
+    function doDeleteExp(index) {
+        if(confirm("刪除這筆？")) {
+            expenses.splice(index, 1);
+            localStorage.setItem("honey_expenses_v7", JSON.stringify(expenses));
+            renderExpenses();
+        }
+    }
+
+    // --- 5. 匯率計算 ---
+    function calcRate() {
+        const jpy = document.getElementById("jpyInput").value;
+        const rate = document.getElementById("rateInput").value;
+        document.getElementById("twdOutput").innerText = "$" + Math.round(jpy * rate);
+    }
+
+    // --- 6. 日記 (新增修改刪除) ---
+    function renderDiary() {
+        const list = document.getElementById("diaryList");
+        list.innerHTML = "";
+        const myDiary = diaries[currentUser] || [];
+        
+        myDiary.forEach((entry, index) => {
+            let div = document.createElement("div");
+            div.className = "diary-entry";
+            div.innerHTML = `
+                <div class="diary-meta">
+                    <span>${entry.date}</span>
+                    <div class="diary-actions">
+                        <button onclick="editDiary(${index})" style="color:#64B5F6;">✏️</button>
+                        <button onclick="deleteDiary(${index})" style="color:#E57373;">🗑️</button>
+                    </div>
+                </div>
+                <div class="diary-text">${entry.text}</div>
+            `;
+            list.prepend(div);
+        });
+    }
+
+    function saveDiary() {
+        const input = document.getElementById("diaryInput");
+        const editIndex = document.getElementById("diaryEditIndex").value;
+        
+        if(!input.value) return;
+
+        if(!diaries[currentUser]) diaries[currentUser] = [];
+
+        if(editIndex !== "") {
+            // 修改模式
+            diaries[currentUser][editIndex].text = input.value;
+            // 離開編輯模式
+            cancelDiaryEdit();
+        } else {
+            // 新增模式
+            diaries[currentUser].push({
+                date: new Date().toLocaleString(),
+                text: input.value
+            });
+        }
+        
+        localStorage.setItem("honey_diary_v7", JSON.stringify(diaries));
+        input.value = "";
+        renderDiary();
+    }
+
+    function editDiary(index) {
+        const myDiary = diaries[currentUser];
+        document.getElementById("diaryInput").value = myDiary[index].text;
+        document.getElementById("diaryEditIndex").value = index;
+        document.getElementById("diarySubmitBtn").innerText = "確認修改";
+        document.getElementById("diaryCancelBtn").style.display = "block";
+    }
+
+    function cancelDiaryEdit() {
+        document.getElementById("diaryInput").value = "";
+        document.getElementById("diaryEditIndex").value = "";
+        document.getElementById("diarySubmitBtn").innerText = "寫入日記";
+        document.getElementById("diaryCancelBtn").style.display = "none";
+    }
+
+    function deleteDiary(index) {
+        if(confirm("刪除這篇日記？")) {
+            diaries[currentUser].splice(index, 1);
+            localStorage.setItem("honey_diary_v7", JSON.stringify(diaries));
+            renderDiary();
+        }
+    }
+
+</script>
+</body>
+</html>
